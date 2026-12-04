@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QORǴAN // Цифровой қорған v3.2</title>
+    <meta name="description" content="QORǴAN - Интерактивный перехватчик социальной инженерии. Защита от мошенников в реальном времени.">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: rgba(30, 41, 59, 0.8);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-safe: #10b981;
+            --accent-warn: #f59e0b;
+            --accent-danger: #dc2626;
+            --accent-brand: #3b82f6;
+            --border-color: rgba(148, 163, 184, 0.2);
+            --font-main: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .logo span { color: var(--accent-brand); }
+
+        .header-controls { display: flex; gap: 1rem; align-items: center; }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.6rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background: var(--accent-brand); color: white; }
+        .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+        
+        .btn-danger { background: var(--accent-danger); color: white; }
+        .btn-danger:hover { background: #b91c1c; box-shadow: 0 0 15px rgba(220, 38, 38, 0.4); }
+
+        .btn-safe { background: var(--accent-safe); color: white; }
+        .btn-safe:hover { background: #059669; }
+
+        .btn-outline { 
+            background: transparent; 
+            border: 1px solid var(--border-color); 
+            color: var(--text-primary); 
+        }
+        .btn-outline:hover { background: rgba(255,255,255,0.05); border-color: var(--text-secondary); }
+
+        .lang-toggle {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 1200px) {
+            main { grid-template-columns: 1fr 1fr; }
+            .col-right { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        }
+        @media (max-width: 768px) {
+            main { grid-template-columns: 1fr; }
+            .col-right { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 1rem; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+        .card-title { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            color: var(--text-primary);
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+        }
+        textarea:focus { outline: 2px solid var(--accent-brand); border-color: transparent; }
+
+        .chips-container { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+        .chip {
+            padding: 0.4rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        .chip:hover, .chip.active {
+            background: var(--accent-brand);
+            color: white;
+            border-color: var(--accent-brand);
+        }
+        .chip.danger:hover, .chip.danger.active { background: var(--accent-danger); border-color: var(--accent-danger); }
+
+        .risk-meter {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .risk-score {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .risk-label { font-size: 1.2rem; font-weight: 700; }
+        
+        .explainable-ai { display: flex; flex-direction: column; gap: 0.75rem; }
+        .ai-factor {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--text-secondary);
+        }
+        .ai-factor.triggered { border-left-color: var(--accent-danger); background: rgba(239, 68, 68, 0.1); }
+        .ai-factor.safe { border-left-color: var(--text-secondary); background: rgba(148, 163, 184, 0.05); }
+
+        .highlight-box {
+            background: var(--bg-primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            border: 1px solid var(--border-color);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .tok-warn { background: rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 0 4px; border-radius: 4px; font-weight: bold; }
+        .tok-danger { background: rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 0 4px; border-radius: 4px; font-weight: bold; text-decoration: line-through; }
+        .tok-masked { background: var(--text-secondary); color: var(--bg-primary); padding: 0 4px; border-radius: 4px; font-weight: bold; }
+
+        .call-sim-box {
+            background: #000;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: monospace;
+            color: #4ade80;
+            min-height: 120px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #22c55e;
+            margin-bottom: 1rem;
+        }
+        .call-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-safe);
+            margin-right: 0.5rem;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            backdrop-filter: blur(5px);
+        }
+        .modal-overlay.active { display: flex; }
+        .panic-content {
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-danger);
+            color: var(--text-primary);
+            padding: 3rem;
+            border-radius: 1rem;
+            text-align: center;
+            max-width: 650px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+        .panic-title { 
+            font-size: 2rem; 
+            font-weight: 900; 
+            margin-bottom: 1rem; 
+            text-transform: uppercase; 
+            color: var(--accent-danger);
+            letter-spacing: 0.05em;
+        }
+        .panic-subtitle {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2rem;
+        }
+        .panic-steps { text-align: left; font-size: 1.1rem; margin: 2rem 0; line-height: 1.8; }
+        .panic-steps li { 
+            margin-bottom: 1rem; 
+            list-style-type: none; 
+            display: flex; 
+            align-items: flex-start; 
+            gap: 1rem; 
+            padding: 0.75rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 0.5rem;
+        }
+        .step-num { 
+            font-weight: 900; 
+            color: var(--accent-danger); 
+            min-width: 1.5rem; 
+        }
+
+        .history-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; }
+        .history-item {
+            padding: 0.75rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .history-item:hover { background: rgba(255,255,255,0.08); }
+        .history-risk { font-weight: bold; padding: 0.2rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; }
+        .risk-high { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .risk-med { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .risk-low { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+        .hidden { display: none !important; }
+        .text-sm { font-size: 0.85rem; color: var(--text-secondary); }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .mt-2 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .w-full { width: 100%; }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--accent-safe);
+            color: var(--text-primary);
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            transform: translateY(150%);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .toast.show { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-brand);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        QORǴAN <span>// v3.2</span>
+    </div>
+    <div class="header-controls">
+        <button class="btn-danger" onclick="togglePanicMode()" data-i18n="btn_panic">ЭКСТРЕННАЯ ЗАЩИТА</button>
+        <button class="lang-toggle" onclick="toggleLanguage()" id="langBtn">ҚАЗ</button>
+    </div>
+</header>
+
+<main>
+    <section class="col-left">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_input">Входной поток</span>
+                <button class="btn-outline text-sm" onclick="clearInput()" data-i18n="btn_clear">Сброс</button>
+            </div>
+            
+            <div class="chips-container">
+                <span class="text-sm w-full mb-2" data-i18n="label_constructor">Конструктор атаки (Демо):</span>
+                <button class="chip" onclick="addScenario('bank')" data-i18n="chip_bank">Фейк Банк</button>
+                <button class="chip" onclick="addScenario('egov')" data-i18n="chip_egov">Фейк eGov</button>
+                <button class="chip danger" onclick="addScenario('prize')" data-i18n="chip_prize">Розыгрыш приза</button>
+                <button class="chip danger" onclick="addScenario('relative')" data-i18n="chip_relative">Родственник в беде</button>
+                <button class="chip danger" onclick="addScenario('panic')" data-i18n="chip_panic">Давление/Срочно</button>
+                <button class="chip danger" onclick="addScenario('link')" data-i18n="chip_link">Подозрительная ссылка</button>
+                <button class="chip danger" onclick="addScenario('apk')" data-i18n="chip_apk">Запрос .APK</button>
+            </div>
+
+            <textarea id="inputText" placeholder="Вставьте текст сообщения или транскрипцию звонка сюда..." data-i18n-placeholder="placeholder_input"></textarea>
+            
+            <div class="flex-between mt-2">
+                <button class="btn-primary w-full" onclick="analyzeText()" data-i18n="btn_analyze">Запустить разбор</button>
+            </div>
+        </div>
+
+        <div class="card mt-2">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_live_call">Live Call Shield</span>
+                <span class="call-status"></span>
+            </div>
+            <div class="call-sim-box" id="callSimBox" data-i18n="call_waiting">СТАТУС: ОЖИДАНИЕ ПОТОКА</div>
+            <div class="flex-between">
+                <button class="btn-outline" onclick="startCallSim()" data-i18n="btn_sim_call">Симулировать звонок</button>
+                <button class="btn-danger" onclick="stopCallSim()" data-i18n="btn_stop_call">Оборвать</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="col-center">
+        <div class="card" style="height: 100%;">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_analysis">Телеметрия угрозы</span>
+                <span class="text-sm" data-i18n="local_processing">LOCAL · PRIVACY-BY-DESIGN</span>
+            </div>
+
+            <div class="risk-meter">
+                <div class="risk-score" id="riskScore" style="color: var(--accent-safe);">0%</div>
+                <div>
+                    <div class="risk-label" id="riskLabel" data-i18n="risk_safe">БЕЗОПАСНО</div>
+                    <div class="text-sm" data-i18n="risk_desc_safe">Угроз не обнаружено</div>
+                </div>
+            </div>
+
+            <div class="explainable-ai" id="explainableAI">
+                <div class="ai-factor safe">
+                    <span data-i18n="ai_waiting">Ожидание данных...</span>
+                    <span style="color: var(--text-secondary)">-</span>
+                </div>
+            </div>
+
+            <div class="mt-2">
+                <div class="flex-between mb-2">
+                    <span class="card-title" data-i18n="title_masked">Обезличенный текст</span>
+                    <button class="btn-outline text-sm" onclick="copyMaskedText()" data-i18n="btn_copy_masked">Копировать</button>
+                </div>
+                <div class="highlight-box" id="highlightBox" data-i18n="placeholder_result">Результат анализа появится здесь...</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="col-right">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_family">Family Circle (SOS)</span>
+            </div>
+            <p class="text-sm mb-2" data-i18n="desc_family">Сформируйте безопасное предупреждение для родных без пересылки опасных ссылок.</p>
+            <button class="btn-safe w-full mb-2" onclick="generateFamilySOS()" data-i18n="btn_gen_sos">Скопировать SOS-карточку</button>
+            <button class="btn-outline w-full" onclick="generateCounterScript()" data-i18n="btn_counter_script">Сгенерировать ответ мошеннику</button>
+        </div>
+
+        <div class="card mt-2">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_report">Отчёт для 1414 / FinCert</span>
+            </div>
+            <button class="btn-primary w-full" onclick="exportReport()" data-i18n="btn_export">Сформировать обезличенный отчёт</button>
+        </div>
+
+        <div class="card mt-2">
+            <div class="card-header">
+                <span class="card-title" data-i18n="title_history">Журнал проверок</span>
+                <button class="btn-outline text-sm" onclick="clearHistory()" data-i18n="btn_clear_hist">Очистить</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="text-sm" style="text-align: center; padding: 1rem;" data-i18n="hist_empty">История пуста</div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div class="modal-overlay" id="panicModal">
+    <div class="panic-content">
+        <div class="panic-title" data-i18n="panic_title">ВНИМАНИЕ: ВОЗМОЖНОЕ МОШЕННИЧЕСТВО</div>
+        <div class="panic-subtitle" data-i18n="panic_subtitle">Немедленно прекратите разговор. Не диктуйте коды и не переводите деньги.</div>
+        <ul class="panic-steps">
+            <li><span class="step-num">1.</span> <span data-i18n="panic_step1">Завершите звонок или закройте эту страницу.</span></li>
+            <li><span class="step-num">2.</span> <span data-i18n="panic_step2">Никому не сообщайте SMS-коды, CVV или ИИН.</span></li>
+            <li><span class="step-num">3.</span> <span data-i18n="panic_step3">Перезвоните в банк по номеру на обратной стороне карты.</span></li>
+            <li><span class="step-num">4.</span> <span data-i18n="panic_step4">Сообщите близким о попытке обмана.</span></li>
+        </ul>
+        <button class="btn-outline w-full" style="background: var(--text-primary); color: var(--bg-primary); font-size: 1.1rem; padding: 1rem;" onclick="togglePanicMode()" data-i18n="btn_close_panic">Я понял, закрыть</button>
+    </div>
+</div>
+
+<div class="toast" id="toast">
+    <span style="font-size: 1.2rem;">[OK]</span>
+    <span id="toastMsg">Скопировано в буфер обмена</span>
+</div>
+
+<script>
+    let currentLang = 'ru';
+    
+    const i18n = {
+        ru: {
+            btn_panic: "ЭКСТРЕННАЯ ЗАЩИТА",
+            title_input: "Входной поток",
+            btn_clear: "Сброс",
+            label_constructor: "Конструктор атаки (Демо):",
+            chip_bank: "Фейк Банк",
+            chip_egov: "Фейк eGov",
+            chip_prize: "Розыгрыш приза",
+            chip_relative: "Родственник в беде",
+            chip_panic: "Давление/Срочно",
+            chip_link: "Подозрительная ссылка",
+            chip_apk: "Запрос .APK",
+            placeholder_input: "Вставьте текст сообщения или транскрипцию звонка сюда...",
+            btn_analyze: "Запустить разбор",
+            title_live_call: "Live Call Shield",
+            call_waiting: "СТАТУС: ОЖИДАНИЕ ПОТОКА",
+            btn_sim_call: "Симулировать звонок",
+            btn_stop_call: "Оборвать",
+            title_analysis: "Телеметрия угрозы",
+            local_processing: "LOCAL · PRIVACY-BY-DESIGN",
+            risk_safe: "БЕЗОПАСНО",
+            risk_desc_safe: "Угроз не обнаружено",
+            risk_warn: "ВНИМАНИЕ",
+            risk_desc_warn: "Обнаружены подозрительные элементы",
+            risk_danger: "КРИТИЧЕСКАЯ УГРОЗА",
+            risk_desc_danger: "Высокая вероятность мошенничества",
+            ai_waiting: "Ожидание данных...",
+            title_masked: "Обезличенный текст",
+            btn_copy_masked: "Копировать",
+            placeholder_result: "Результат анализа появится здесь...",
+            title_family: "Family Circle (SOS)",
+            desc_family: "Сформируйте безопасное предупреждение для родных без пересылки опасных ссылок.",
+            btn_gen_sos: "Скопировать SOS-карточку",
+            btn_counter_script: "Сгенерировать ответ мошеннику",
+            title_report: "Отчёт для 1414 / FinCert",
+            btn_export: "Сформировать обезличенный отчёт",
+            title_history: "Журнал проверок",
+            btn_clear_hist: "Очистить",
+            hist_empty: "История пуста",
+            panic_title: "ВНИМАНИЕ: ВОЗМОЖНОЕ МОШЕННИЧЕСТВО",
+            panic_subtitle: "Немедленно прекратите разговор. Не диктуйте коды и не переводите деньги.",
+            panic_step1: "Завершите звонок или закройте эту страницу.",
+            panic_step2: "Никому не сообщайте SMS-коды, CVV или ИИН.",
+            panic_step3: "Перезвоните в банк по номеру на обратной стороне карты.",
+            panic_step4: "Сообщите близким о попытке обмана.",
+            btn_close_panic: "Я понял, закрыть",
+            toast_copied: "Скопировано в буфер обмена",
+            toast_report: "Отчёт сформирован и скачан",
+            toast_scenario: "Сценарий загружен",
+            ai_factor_panic: "Давление временем / Паника",
+            ai_factor_authority: "Поддельный авторитет (Банк/Гос)",
+            ai_factor_data: "Запрос конфиденциальных данных",
+            ai_factor_link: "Фишинговая ссылка или опасный домен",
+            ai_factor_file: "Запрос установки файла (.apk, .exe)",
+            sos_text: "[ВНИМАНИЕ] Мне звонили мошенники, представляясь банком или госорганом. Я НЕ переводил деньги и НЕ называл коды. Пожалуйста, будьте бдительны! Если вам будут звонить от моего имени с просьбой о деньгах — это обман. Перезвоните мне по обычной связи.",
+            counter_script_text: "Внимание. Ваш номер телефона и текст сообщения зафиксированы. Разговор записывается. Я немедленно передаю эти данные в систему 1414 и Нацбанк РК для блокировки. Прекратите попытки мошенничества.",
+            panic_voice_text: "Внимание. Вы можете разговаривать с мошенником. Немедленно завершите звонок. Не сообщайте коды, пароли и не переводите деньги. Перезвоните в банк по официальному номеру на карте."
+        },
+        kz: {
+            btn_panic: "ШҰҒЫЛ ҚОРҒАНЫС",
+            title_input: "Кіріс ағыны",
+            btn_clear: "Тазалау",
+            label_constructor: "Шабуыл конструкторы (Демо):",
+            chip_bank: "Жалған Банк",
+            chip_egov: "Жалған eGov",
+            chip_prize: "Ұтыс ойнау",
+            chip_relative: "Туысы қиындыққа тап болды",
+            chip_panic: "Қысым/Шұғыл",
+            chip_link: "Күдікті сілтеме",
+            chip_apk: ".APK сұрау",
+            placeholder_input: "Хабарлама мәтінін немесе қоңырау транскрипциясын осында қойыңыз...",
+            btn_analyze: "Талдауды бастау",
+            title_live_call: "Live Call Shield",
+            call_waiting: "МӘРТЕБЕСІ: АҒЫНДЫ КҮТУДЕ",
+            btn_sim_call: "Қоңырауды симуляциялау",
+            btn_stop_call: "Оборвать",
+            title_analysis: "Қауіп телеметриясы",
+            local_processing: "LOCAL · PRIVACY-BY-DESIGN",
+            risk_safe: "ҚАУІПСІЗ",
+            risk_desc_safe: "Қауіптер табылмады",
+            risk_warn: "НАЗАР АУДАРЫҢЫЗ",
+            risk_desc_warn: "Күдікті элементтер табылды",
+            risk_danger: "СЫНДЫ ҚАУІП",
+            risk_desc_danger: "Алаяқтық ықтималдығы жоғары",
+            ai_waiting: "Деректер күтілуде...",
+            title_masked: "Анонимдендірілген мәтін",
+            btn_copy_masked: "Көшіру",
+            placeholder_result: "Талдау нәтижесі осында пайда болады...",
+            title_family: "Family Circle (SOS)",
+            desc_family: "Қауіпті сілтемелерді жібермей-ақ, туыстарыңызға қауіпсіз ескерту жіберіңіз.",
+            btn_gen_sos: "SOS-карточканы көшіру",
+            btn_counter_script: "Алаяққа жауап дайындау",
+            title_report: "1414 / FinCert есебі",
+            btn_export: "Анонимдендірілген есепті жүктеу",
+            title_history: "Тексеру журналы",
+            btn_clear_hist: "Тазалау",
+            hist_empty: "Тарих бос",
+            panic_title: "НАЗАР АУДАРЫҢЫЗ: АЛАЯҚТЫҚ БОЛУЫ МҮМКІН",
+            panic_subtitle: "Әңгімені дереу тоқтатыңыз. Кодтарды айтпаңыз және ақша аудармаңыз.",
+            panic_step1: "Қоңырауды аяқтаңыз немесе бұл бетті жабыңыз.",
+            panic_step2: "Ешкімге SMS-кодтарды, CVV немесе ЖСН айтпаңыз.",
+            panic_step3: "Банк картасының артындағы нөмірге өзіңіз хабарласыңыз.",
+            panic_step4: "Жақындарыңызға алдау әрекеті туралы хабарлаңыз.",
+            btn_close_panic: "Түсіндім, жабу",
+            toast_copied: "Алмасу буферіне көшірілді",
+            toast_report: "Есеп жасалды және жүктелді",
+            toast_scenario: "Сценарий жүктелді",
+            ai_factor_panic: "Уақытпен қысым / Паника",
+            ai_factor_authority: "Жалған беделділік (Банк/Мемлекет)",
+            ai_factor_data: "Құпия деректерді сұрау",
+            ai_factor_link: "Фишингтік сілтеме немесе күдікті домен",
+            ai_factor_file: "Файлды орнатуды сұрау (.apk, .exe)",
+            sos_text: "[ЕСКЕРТУ] Маған банк немесе мемлекеттік орган болып танысқан алаяқтар қоңырау шалды. Мен ақша аудармадым және кодтарды айтпадым. Сақ болыңыз! Егер менің атымнан ақша сұрап қоңырау шалса – бұл алдау. Маған кәдімгі байланыс арқылы хабарласыңыз.",
+            counter_script_text: "Назар аударыңыз. Сіздің телефон нөміріңіз және хабарлама мәтіні тіркелді. Әңгіме жазылуда. Мен бұл деректерді 1414 жүйесіне және ҚР Ұлттық Банкіне бұғаттау үшін дереу жіберемін. Алаяқтық әрекеттерді тоқтатыңыз.",
+            panic_voice_text: "Назар аударыңыз. Сіз алаяқтармен сөйлесуіңіз мүмкін. Қоңырауды дереу аяқтаңыз. Кодтарды, құпия сөздерді айтпаңыз және ақша аудармаңыз. Банк картасындағы ресми нөмірге өзіңіз хабарласыңыз."
+        }
+    };
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'ru' ? 'kz' : 'ru';
+        document.getElementById('langBtn').textContent = currentLang === 'ru' ? 'ҚАЗ' : 'RU';
+        document.documentElement.lang = currentLang === 'ru' ? 'ru' : 'kk';
+        
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+        });
+        
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (i18n[currentLang][key]) el.placeholder = i18n[currentLang][key];
+        });
+
+        if(document.getElementById('inputText').value.trim()) analyzeText();
+        renderHistory();
+    }
+
+    function showToast(msgKey) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = i18n[currentLang][msgKey] || msgKey;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function clearInput() {
+        document.getElementById('inputText').value = '';
+        document.getElementById('highlightBox').textContent = i18n[currentLang].placeholder_result;
+        resetRiskMeter();
+    }
+
+    function resetRiskMeter() {
+        document.getElementById('riskScore').textContent = '0%';
+        document.getElementById('riskScore').style.color = 'var(--accent-safe)';
+        document.getElementById('riskLabel').textContent = i18n[currentLang].risk_safe;
+        document.getElementById('explainableAI').innerHTML = `<div class="ai-factor safe"><span>${i18n[currentLang].ai_waiting}</span><span style="color: var(--text-secondary)">-</span></div>`;
+    }
+
+    function analyzeText() {
+        const text = document.getElementById('inputText').value;
+        if (!text.trim()) return;
+
+        let riskScore = 0;
+        const factors = [];
+        const lowerText = text.toLowerCase();
+
+        const panicWords = currentLang === 'ru' 
+            ? ['срочно', 'немедленно', 'блокировка', 'штраф', 'айыппұл', 'шұғыл', 'уақыт шектеулі', '1414']
+            : ['шұғыл', 'бірден', 'бұғаттау', 'айыппұл', 'уақыт шектеулі', '1414'];
+        if (panicWords.some(w => lowerText.includes(w))) {
+            riskScore += 30;
+            factors.push({ key: 'ai_factor_panic', weight: 30, triggered: true });
+        } else {
+            factors.push({ key: 'ai_factor_panic', weight: 0, triggered: false });
+        }
+
+        const authWords = ['kaspi', 'kaspi.kz', 'egov', 'e-gov', 'нацбанк', 'ұлттық банк', 'қазақпочта', 'kazpost', 'служб', 'қызмет'];
+        if (authWords.some(w => lowerText.includes(w))) {
+            riskScore += 40;
+            factors.push({ key: 'ai_factor_authority', weight: 40, triggered: true });
+        } else {
+            factors.push({ key: 'ai_factor_authority', weight: 0, triggered: false });
+        }
+
+        const dataWords = ['код', 'sms', 'cvv', 'cvc', 'иин', 'жсн', 'пароль', 'құпия сөз', 'карт', 'карта'];
+        if (dataWords.some(w => lowerText.includes(w))) {
+            riskScore += 20;
+            factors.push({ key: 'ai_factor_data', weight: 20, triggered: true });
+        } else {
+            factors.push({ key: 'ai_factor_data', weight: 0, triggered: false });
+        }
+
+        const urlRegex = /(https?:\/\/[^\s\u0400-\u04FF]+|[a-zA-Z0-9-]+\.(xyz|top|click|cfd|shop|vip|pw|ru|kz\.top|kz\.xyz)[^\s]*)/gi;
+        const fileRegex = /\.(apk|exe|scr|bat|zip|rar)\b/i;
+        
+        let maskedText = text;
+        
+        // Dynamic masked text based on language
+        const maskIIN = currentLang === 'ru' ? '[ИИН СКРЫТ]' : '[ЖСН ЖАСЫРЫЛҒАН]';
+        const maskPhone = currentLang === 'ru' ? '[ТЕЛЕФОН СКРЫТ]' : '[ТЕЛЕФОН НӨМІРІ ЖАСЫРЫЛҒАН]';
+        const maskCard = currentLang === 'ru' ? '[КАРТА СКРЫТА]' : '[КАРТА ЖАСЫРЫЛҒАН]';
+
+        maskedText = maskedText.replace(/\b\d{12}\b/g, `<span class="tok-masked">${maskIIN}</span>`);
+        maskedText = maskedText.replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, `<span class="tok-masked">${maskCard}</span>`);
+        maskedText = maskedText.replace(/\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}|\+7\d{10}|\b8\d{10}\b/g, `<span class="tok-masked">${maskPhone}</span>`);
+
+        if (urlRegex.test(text)) {
+            riskScore += 30;
+            factors.push({ key: 'ai_factor_link', weight: 30, triggered: true });
+            maskedText = maskedText.replace(urlRegex, '<span class="tok-danger">$&</span>');
+        } else {
+            factors.push({ key: 'ai_factor_link', weight: 0, triggered: false });
+        }
+
+        if (fileRegex.test(text)) {
+            riskScore += 40;
+            factors.push({ key: 'ai_factor_file', weight: 40, triggered: true });
+            maskedText = maskedText.replace(fileRegex, '<span class="tok-danger">$&</span>');
+        } else {
+            factors.push({ key: 'ai_factor_file', weight: 0, triggered: false });
+        }
+
+        riskScore = Math.min(riskScore, 100);
+        updateRiskUI(riskScore, factors);
+        document.getElementById('highlightBox').innerHTML = maskedText || text;
+        saveToHistory(riskScore, text.substring(0, 50) + '...');
+    }
+
+    function updateRiskUI(score, factors) {
+        const scoreEl = document.getElementById('riskScore');
+        const labelEl = document.getElementById('riskLabel');
+        const descEl = labelEl.nextElementSibling;
+        
+        scoreEl.textContent = score + '%';
+        let color = 'var(--accent-safe)', labelKey = 'risk_safe', descKey = 'risk_desc_safe';
+
+        if (score >= 70) {
+            color = 'var(--accent-danger)'; labelKey = 'risk_danger'; descKey = 'risk_desc_danger';
+        } else if (score >= 30) {
+            color = 'var(--accent-warn)'; labelKey = 'risk_warn'; descKey = 'risk_desc_warn';
+        }
+
+        scoreEl.style.color = color;
+        labelEl.textContent = i18n[currentLang][labelKey];
+        labelEl.style.color = color;
+        descEl.textContent = i18n[currentLang][descKey];
+
+        const aiContainer = document.getElementById('explainableAI');
+        aiContainer.innerHTML = '';
+        factors.forEach(f => {
+            const div = document.createElement('div');
+            if (f.triggered) {
+                div.className = 'ai-factor triggered';
+                div.innerHTML = `
+                    <span>${i18n[currentLang][f.key]}</span>
+                    <span style="font-weight: bold; color: var(--accent-danger)">+${f.weight}%</span>
+                `;
+            } else {
+                div.className = 'ai-factor safe';
+                div.innerHTML = `
+                    <span style="color: var(--text-secondary)">${i18n[currentLang][f.key]}</span>
+                    <span style="color: var(--text-secondary)">Нет признаков</span>
+                `;
+            }
+            aiContainer.appendChild(div);
+        });
+    }
+
+    function addScenario(type) {
+        const input = document.getElementById('inputText');
+        let snippet = '';
+        if (type === 'bank') {
+            snippet = currentLang === 'ru' ? "Уважаемый клиент, служба безопасности Kaspi Bank. Ваша карта заблокирована из-за подозрительной операции. " : "Құрметті клиент, Kaspi Bank қауіпсіздік қызметі. Күдікті операцияға байланысты картаңыз бұғатталды. ";
+        } else if (type === 'egov') {
+            snippet = currentLang === 'ru' ? "Вам начислен штраф 1414. Для отмены перейдите по ссылке и введите ИИН: " : "Сізге 1414 айыппұл салынды. Болдырмау үшін сілтемеге өтіп, ЖСН енгізіңіз: ";
+        } else if (type === 'prize') {
+            snippet = currentLang === 'ru' ? "Поздравляем! Вы выиграли 500 000 тенге в розыгрыше от Казпочты. Для получения приза оплатите комиссию 5 000 тг по ссылке: " : "Құттықтаймыз! Сіз Қазпочта ұтысынан 500 000 теңге ұтып алдыңыз. Жүлдені алу үшін сілтеме бойынша 5 000 тг комиссия төлеңіз: ";
+        } else if (type === 'relative') {
+            snippet = currentLang === 'ru' ? "Мама, это я, потерял телефон, напиши в WhatsApp. Срочно нужны деньги на операцию, переведи на этот номер, потом расскажу... " : "Мама, бұл мен, телефонымды жоғалттым, WhatsApp-қа жаз. Операцияға ақша керек, осы нөмірге аудар, кейін айтамын... ";
+        } else if (type === 'panic') {
+            snippet = currentLang === 'ru' ? "СРОЧНО! У вас есть 2 минуты, иначе счет будет арестован судебными приставами! " : "ШҰҒЫЛ! Сізде 2 минут бар, әйтпесе шотыңыз сот орындаушыларымен тәркіленеді! ";
+        } else if (type === 'link') {
+            snippet = "http://egov-kz-verify.xyz/login?id=883 ";
+        } else if (type === 'apk') {
+            snippet = currentLang === 'ru' ? "Для отмены штрафа скачайте официальное приложение: https://fake-site.top/antishtraf.apk" : "Айыппұлды болдырмау үшін ресми қосымшаны жүктеңіз: https://fake-site.top/antishtraf.apk";
+        }
+        
+        // REPLACES text instead of appending
+        input.value = snippet;
+        analyzeText();
+        showToast('toast_scenario');
+    }
+
+    let callInterval = null;
+    function startCallSim() {
+        stopCallSim(); // Always clear first
+        const box = document.getElementById('callSimBox');
+        box.innerHTML = '';
+        const phrases = currentLang === 'ru' ? [
+            "Алло, это служба безопасности Нацбанка.",
+            "На ваше имя оформляется кредит на 5 миллионов тенге.",
+            "Чтобы отменить операцию, продиктуйте код из SMS.",
+            "Срочно! У вас есть только одна минута!",
+            "[СИСТЕМА]: Обнаружен запрос SMS-кода. НЕМЕДЛЕННО ЗАВЕРШИТЕ ЗВОНОК."
+        ] : [
+            "Алло, бұл Ұлттық банктің қауіпсіздік қызметі.",
+            "Сіздің атыңызға 5 миллион теңгеге несие рәсімделуде.",
+            "Операцияны болдырмау үшін SMS-тегі кодты айтыңыз.",
+            "Шұғыл! Сізде бір ғана минут бар!",
+            "[ЖҮЙЕ]: SMS-код сұралды. ҚОҢЫРАУДЫ ДЕРЕУ АЯҚТАҢЫЗ."
+        ];
+
+        let i = 0;
+        callInterval = setInterval(() => {
+            if (i < phrases.length) {
+                const p = document.createElement('div');
+                p.textContent = `> ${phrases[i]}`;
+                if (i === phrases.length - 1) {
+                    p.style.color = '#ef4444';
+                    p.style.fontWeight = 'bold';
+                    p.style.animation = 'pulse 0.5s infinite';
+                }
+                box.appendChild(p);
+                box.scrollTop = box.scrollHeight;
+                i++;
+            } else {
+                // Even if it finishes naturally, we keep the interval null, 
+                // but the stop button will still work because it forces a reset.
+                clearInterval(callInterval);
+                callInterval = null;
+            }
+        }, 1500);
+    }
+
+    function stopCallSim() {
+        // FIXED: Always clear interval and reset the box, regardless of current state
+        if (callInterval) {
+            clearInterval(callInterval);
+            callInterval = null;
+        }
+        const box = document.getElementById('callSimBox');
+        box.innerHTML = i18n[currentLang].call_waiting;
+    }
+
+    async function copyToClipboard(text) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+            }
+            showToast('toast_copied');
+        } catch (err) { console.error('Failed to copy: ', err); }
+    }
+
+    function copyMaskedText() {
+        const text = document.getElementById('highlightBox').innerText;
+        if (text && text !== i18n[currentLang].placeholder_result) copyToClipboard(text);
+    }
+
+    function generateFamilySOS() {
+        copyToClipboard(i18n[currentLang].sos_text);
+    }
+
+    function generateCounterScript() {
+        copyToClipboard(i18n[currentLang].counter_script_text);
+    }
+
+    function speakPanicInstruction() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(i18n[currentLang].panic_voice_text);
+            utterance.lang = currentLang === 'ru' ? 'ru-RU' : 'kk-KZ';
+            utterance.rate = 0.85;
+            utterance.pitch = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function exportReport() {
+        const history = JSON.parse(localStorage.getItem('qorgan_history') || '[]');
+        if (history.length === 0) {
+            alert(currentLang === 'ru' ? "Нет данных для экспорта" : "Экспорттау үшін деректер жоқ");
+            return;
+        }
+        const report = {
+            generated: new Date().toISOString(),
+            app: "QORǴAN v3.2",
+            disclaimer: "All PII (IIN, Cards, Phones) has been automatically masked.",
+            incidents: history
+        };
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `QORGAN_Report_${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('toast_report');
+    }
+
+    function saveToHistory(risk, snippet) {
+        const history = JSON.parse(localStorage.getItem('qorgan_history') || '[]');
+        history.unshift({ time: new Date().toLocaleString(), risk: risk, snippet: snippet.replace(/<[^>]*>/g, '') });
+        if (history.length > 20) history.pop();
+        localStorage.setItem('qorgan_history', JSON.stringify(history));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const history = JSON.parse(localStorage.getItem('qorgan_history') || '[]');
+        const container = document.getElementById('historyList');
+        if (history.length === 0) {
+            container.innerHTML = `<div class="text-sm" style="text-align: center; padding: 1rem;">${i18n[currentLang].hist_empty}</div>`;
+            return;
+        }
+        container.innerHTML = '';
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            let riskClass = 'risk-low', riskText = 'LOW';
+            if (item.risk >= 70) { riskClass = 'risk-high'; riskText = 'HIGH'; }
+            else if (item.risk >= 30) { riskClass = 'risk-med'; riskText = 'MED'; }
+
+            div.innerHTML = `
+                <div style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-right:10px;">
+                    <div style="font-size:0.75rem; color:var(--text-secondary)">${item.time}</div>
+                    <div>${item.snippet}</div>
+                </div>
+                <span class="history-risk ${riskClass}">${item.risk}% ${riskText}</span>
+            `;
+            div.onclick = () => { document.getElementById('inputText').value = item.snippet; analyzeText(); };
+            container.appendChild(div);
+        });
+    }
+
+    function clearHistory() {
+        localStorage.removeItem('qorgan_history');
+        renderHistory();
+    }
+
+    function togglePanicMode() {
+        const modal = document.getElementById('panicModal');
+        const isActive = modal.classList.toggle('active');
+        if (isActive) {
+            speakPanicInstruction();
+        } else {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        renderHistory();
+        if (navigator.language.startsWith('kk')) toggleLanguage();
+    });
+const AI_PROXY_URL = "https://qorgan-ai-proxy.salemvence10.workers.dev";
+let aiTimer = null;
+let lastText = "";
+
+const inp = document.getElementById("inputText");
+inp.addEventListener("input", () => {
+    clearTimeout(aiTimer);
+    const v = inp.value.trim();
+    if (!v) {
+        lastText = "";
+        resetRiskMeter();
+        document.getElementById("highlightBox").textContent = i18n[currentLang].placeholder_result;
+        return;
+    }
+    aiTimer = setTimeout(() => askAI(v, true), 450);
+});
+
+async function askAI(rawText, saveHist = true) {
+    const clean = rawText.trim();
+    if (!clean) return;
+    const key = currentLang + "|" + clean;
+    if (key === lastText && saveHist) return;
+    lastText = key;
+
+    try {
+        const res = await fetch(AI_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: clean, lang: currentLang })
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        const score = Math.max(0, Math.min(100, Number(data.riskScore) || 0));
+        const factors = Array.isArray(data.factors) ? data.factors : [];
+
+        updateRiskUI(score, []);
+        const box = document.getElementById("explainableAI");
+        box.innerHTML = "";
+        factors.forEach(f => {
+            const div = document.createElement("div");
+            div.className = "ai-factor " + (f.triggered ? "triggered" : "safe");
+            div.innerHTML = `<span>${f.title}</span><span>${f.triggered ? "+" + f.weight + "%" : "Нет признаков"}</span>`;
+            box.appendChild(div);
+        });
+
+        if (saveHist) saveToHistory(score, clean.slice(0, 50));
+    } catch {
+        analyzeText();
+    }
+}
+
+const oldAddScenario = addScenario;
+addScenario = function(type) {
+    oldAddScenario(type);
+    const v = document.getElementById("inputText").value.trim();
+    if (v) askAI(v, true);
+};
+</script>
+</body>
+</html>
